@@ -58,16 +58,12 @@ module Rack
     BYTESIZE_LIMIT = env_int.call("RACK_QUERY_PARSER_BYTESIZE_LIMIT", 4194304)
     private_constant :BYTESIZE_LIMIT
 
-    PARAMS_LIMIT = env_int.call("RACK_QUERY_PARSER_PARAMS_LIMIT", 4096)
-    private_constant :PARAMS_LIMIT
-
     attr_reader :bytesize_limit
 
-    def initialize(params_class, param_depth_limit, bytesize_limit: BYTESIZE_LIMIT, params_limit: PARAMS_LIMIT)
+    def initialize(params_class, param_depth_limit, bytesize_limit: BYTESIZE_LIMIT)
       @params_class = params_class
       @param_depth_limit = param_depth_limit
       @bytesize_limit = bytesize_limit
-      @params_limit = params_limit
     end
 
     # Stolen from Mongrel, with some small modifications:
@@ -232,12 +228,7 @@ module Rack
         raise QueryLimitError, "total query size exceeds limit (#{@bytesize_limit})"
       end
 
-      pairs = qs.split(separator ? (COMMON_SEP[separator] || /[#{separator}] */n) : DEFAULT_SEP, @params_limit + 1)
-
-      if pairs.size > @params_limit
-        param_count = pairs.size + pairs.last.count(separator || "&")
-        raise QueryLimitError, "total number of query parameters (#{param_count}) exceeds limit (#{@params_limit})"
-      end
+      pairs = qs.split(separator ? (COMMON_SEP[separator] || /[#{separator}] */n) : DEFAULT_SEP)
 
       if unescaper
         pairs.each do |p|

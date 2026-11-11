@@ -127,9 +127,8 @@ module Rack
 
     def call(env)
       path = env[PATH_INFO]
-      actual_path = Utils.clean_path_info(Utils.unescape_path(path))
 
-      if can_serve(actual_path)
+      if can_serve(path)
         if overwrite_file_path(path)
           env[PATH_INFO] = (add_index_root?(path) ? path + @index : @urls[path])
         elsif @gzip && env['HTTP_ACCEPT_ENCODING'] && /\bgzip\b/.match?(env['HTTP_ACCEPT_ENCODING'])
@@ -151,7 +150,9 @@ module Rack
         path = env[PATH_INFO]
         response ||= @file_server.call(env)
 
-        if @cascade && response[0] == 404
+        # Requests the file server can't serve (missing file, non-GET method) fall
+        # through to the application, as ActionDispatch::Static does.
+        if @cascade && (response[0] == 404 || response[0] == 405)
           return @app.call(env)
         end
 
