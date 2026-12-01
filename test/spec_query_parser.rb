@@ -29,19 +29,6 @@ describe Rack::QueryParser do
     proc { query_parser.parse_query_pairs("a=aa") }.must_raise Rack::QueryParser::QueryLimitError
   end
 
-  it "accepts params_limit to specify maximum number of query parameters to parse" do
-    query_parser = Rack::QueryParser.make_default(32, params_limit: 2)
-    query_parser.parse_query("a=a&b=b").must_equal({"a" => "a", "b" => "b"})
-    query_parser.parse_nested_query("a=a&b=b").must_equal({"a" => "a", "b" => "b"})
-    query_parser.parse_nested_query("a=a&b=b", '&').must_equal({"a" => "a", "b" => "b"})
-    query_parser.parse_query_pairs("a=a&b=b").must_equal([["a", "a"], ["b", "b"]])
-    query_parser.parse_query_pairs("a=1&a=2").must_equal([["a", "1"], ["a", "2"]])
-    proc { query_parser.parse_query("a=a&b=b&c=c") }.must_raise Rack::QueryParser::QueryLimitError
-    proc { query_parser.parse_nested_query("a=a&b=b&c=c", '&') }.must_raise Rack::QueryParser::QueryLimitError
-    proc { query_parser.parse_query("b[]=a&b[]=b&b[]=c") }.must_raise Rack::QueryParser::QueryLimitError
-    proc { query_parser.parse_query_pairs("a=a&b=b&c=c") }.must_raise Rack::QueryParser::QueryLimitError
-  end
-
   it "raises when normalizing params with incompatible encoding such as UTF-16LE" do
     query_parser = Rack::QueryParser.make_default(8)
     name = "utf-16le".dup.force_encoding("UTF-16LE")

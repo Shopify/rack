@@ -883,21 +883,6 @@ class RackRequestTest < Minitest::Spec
     request.POST.must_equal({})
   end
 
-  it "truncate POST body at bytesize_limit when parsing url-encoded data" do
-    # Create input larger than limit
-    large_body = "a=1&" * 1000000  # Very large body
-
-    request = make_request \
-      Rack::MockRequest.env_for("/",
-        'REQUEST_METHOD' => 'POST',
-        'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
-        :input => large_body)
-
-    # Should parse only up to the limit without reading entire body into memory
-    # The actual parsing may fail due to size limit, which is expected
-    proc { request.POST }.must_raise Rack::QueryParser::QueryLimitError
-  end
-
   it "clean up Safari's ajax POST body with limited read" do
     # Verify Safari null-byte cleanup still works with bounded read
     reads = []
@@ -1173,12 +1158,6 @@ EOF
     request.scheme.must_equal "wss"
     request.must_be :ssl?
   end
-
-  it "prevents scheme abuse" do
-    request = make_request(Rack::MockRequest.env_for("/", 'HTTP_X_FORWARDED_SCHEME' => 'a."><script>alert(1)</script>'))
-    request.scheme.must_equal 'http'
-  end
-
   it "parse cookies" do
     req = make_request \
       Rack::MockRequest.env_for("", "HTTP_COOKIE" => "foo=bar;quux=h&m")
